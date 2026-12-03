@@ -64,7 +64,7 @@ const program = Effect.gen(function* () {
 
 ### Configuration
 
-`BotApi` has a layered architecture:
+With the default HTTP transport, `BotApi` has a layered architecture:
 
 ```text
 ┌• BotApi — typed interface that delegates calls to BotApiTransport.
@@ -101,11 +101,40 @@ const BotApiLive = Layer.provide(
 )
 ```
 
+### Telegram Serverless
+
+On [Telegram Serverless](https://core.telegram.org/bots/serverless), pass the built-in `sdk` exports to `BotApi.layerServerless`. Telegram invokes your handler and authorizes API calls, so you don't need a bot token, HTTP client, or polling runner.
+
+```js
+// message.js (bundle to tgcloud/handlers/message.js)
+import { BotApi } from '@grom.js/effect-tg'
+import { Effect } from 'effect'
+import { api, BotApiError, InputFile } from 'sdk'
+
+const BotApiLive = BotApi.layerServerless({ api, BotApiError, InputFile })
+
+export default function (message) {
+  return BotApi.callMethod('sendMessage', {
+    chat_id: message.chat.id,
+    text: 'Hello from Telegram Serverless!',
+  }).pipe(Effect.provide(BotApiLive), Effect.runPromise)
+}
+```
+
+Bundle your dependencies into an ES module and leave `sdk` external, for example:
+
+```sh
+npx esbuild message.js --bundle --platform=browser --format=esm --minify \
+  --external:sdk --outfile=tgcloud/handlers/message.js
+```
+
+Uploads from `File.make` work with this layer. For downloads, use the SDK's [`api.getFileContent` or `api.getFileStream`](https://core.telegram.org/bots/serverless#files); `File.download` uses an HTTP client and a Bot API URL. Avoid timer-based effects such as `Effect.sleep` inside handlers because the runtime has no timers.
+
 ### Error handling
 
 Failed `BotApi` method calls result in `BotApiError`, which is a union of tagged errors with additional information:
 
-- **`TransportError`** — HTTP or network failure. The `cause` property contains the original error from `HttpClient`.
+- **`TransportError`** — request or transport failure. The `cause` property contains an HTTP error or, with Telegram Serverless, an Effect `UnknownError` wrapping the SDK failure.
 - **`RateLimited`** — bot has exceeded the flood limit. The `retryAfter` property contains the duration to wait before the next attempt.
 - **`GroupUpgraded`** — group has been migrated to a supergroup. The `supergroup` property contains an object with the ID of the new supergroup.
 - **`MethodFailed`** — response was unsuccessful, but the exact reason could not be determined. The `possibleReason` property contains a string literal representing one of the common failure reasons. It is determined by the error code and description of the Bot API response, which are subject to change.

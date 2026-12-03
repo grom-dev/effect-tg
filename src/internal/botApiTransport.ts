@@ -1,6 +1,7 @@
 import type * as HttpClient from 'effect/http/HttpClient'
 import type * as BotApiTransport from '../BotApiTransport.ts'
 import type * as BotApiUrl from '../BotApiUrl.ts'
+import * as Cause from 'effect/Cause'
 import * as Effect from 'effect/Effect'
 import * as HttpBody from 'effect/http/HttpBody'
 import * as Stream from 'effect/Stream'
@@ -11,6 +12,19 @@ interface ExtractedFile {
   attachId: string
   file: File.InputFile
 }
+
+const readFileBytes = (file: File.InputFile): Effect.Effect<Uint8Array<ArrayBuffer>> =>
+  Stream.runCollect(file.stream).pipe(
+    Effect.map((chunks) => {
+      const bytes = new Uint8Array(chunks.reduce((size, chunk) => size + chunk.byteLength, 0))
+      let offset = 0
+      for (const chunk of chunks) {
+        bytes.set(chunk, offset)
+        offset += chunk.byteLength
+      }
+      return bytes
+    }),
+  )
 
 /**
  * Recursively checks whether a value contains
@@ -92,10 +106,8 @@ const makeHttpBody = Effect.fnUntraced(function* (params: unknown) {
     formData.append(key, serialized)
   }
   // TODO: Support streamable multipart/form-data uploads.
-  // TODO: Make sure current implementation constructs blob efficiently.
   for (const { attachId, file } of files) {
-    const chunks = yield* Stream.runCollect(file.stream)
-    const bytes = new Uint8Array(chunks.flatMap(chunk => [...chunk]))
+    const bytes = yield* readFileBytes(file)
     const blob = new Blob([bytes], { type: file.mimeType ?? 'application/octet-stream' })
     formData.append(attachId, blob, file.filename)
   }
@@ -121,4 +133,61 @@ export const make = ({
       )),
     )
   ),
+})
+
+const serverlessTransportError = (cause: unknown): BotApiError.TransportError =>
+  new BotApiError.TransportError({
+    cause: new Cause.UnknownError(cause, cause instanceof Error ? cause.message : 'Telegram Serverless SDK call failed.'),
+  })
+
+const toServerlessParams = (
+  value: unknown,
+  InputFile: BotApiTransport.ServerlessSdk['InputFile'],
+): Effect.Effect<unknown, BotApiError.TransportError> => {
+  if (File.isInputFile(value)) {
+    const options = value.mimeType === undefined ? undefined : { type: value.mimeType }
+    return Effect.flatMap(readFileBytes(value), bytes => Effect.try({
+      try: () => new InputFile(bytes, value.filename, options),
+      catch: serverlessTransportError,
+    }))
+  }
+  if (Array.isArray(value)) {
+    return Effect.forEach(value, item => toServerlessParams(item, InputFile))
+  }
+  if (typeof value === 'object' && value !== null) {
+    return Effect.forEach(Object.entries(value), ([key, item]) => (
+      Effect.map(toServerlessParams(item, InputFile), converted => [key, converted] as const)
+    )).pipe(Effect.map(Object.fromEntries))
+  }
+  return Effect.succeed(value)
+}
+
+export const makeServerless = (sdk: BotApiTransport.ServerlessSdk): BotApiTransport.BotApiTransport => ({
+  sendRequest: (method, params) => Effect.gen(function* () {
+    const request = hasInputFile(params) ? yield* toServerlessParams(params, sdk.InputFile) : params
+    return yield* Effect.tryPromise({
+      try: async (): Promise<BotApiTransport.BotApiResponse> => {
+        try {
+          const call: unknown = Reflect.get(sdk.api, method)
+          if (typeof call !== 'function') {
+            throw new TypeError(`Telegram Serverless SDK does not provide the "${method}" method.`)
+          }
+          const result: unknown = await Reflect.apply(call, sdk.api, [request])
+          return { ok: true, result }
+        }
+        catch (cause) {
+          if (cause instanceof sdk.BotApiError) {
+            return {
+              ok: false,
+              error_code: cause.code,
+              description: cause.description,
+              parameters: cause.parameters ?? undefined,
+            }
+          }
+          throw cause
+        }
+      },
+      catch: serverlessTransportError,
+    })
+  }),
 })

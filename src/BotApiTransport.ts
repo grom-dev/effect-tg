@@ -36,6 +36,26 @@ export const make: (options: {
   botApiUrl: BotApiUrl.BotApiUrl
 }) => BotApiTransport = internal.make
 
+/**
+ * The exports used from the built-in Telegram Serverless `sdk` module.
+ *
+ * @see https://core.telegram.org/bots/serverless#the-bot-api
+ */
+export interface ServerlessSdk {
+  readonly api: object
+  readonly InputFile: new (bytes: Uint8Array, filename: string, options?: { type?: string }) => object
+  readonly BotApiError: abstract new (...args: never[]) => {
+    readonly code: number
+    readonly description: string
+    readonly parameters?: BotApi.Types.ResponseParameters | null
+  }
+}
+
+/**
+ * Creates a transport backed by the built-in Telegram Serverless Bot API.
+ */
+export const makeServerless: (sdk: ServerlessSdk) => BotApiTransport = internal.makeServerless
+
 export const layer: Layer.Layer<
   BotApiTransport,
   never,

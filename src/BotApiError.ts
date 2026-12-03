@@ -1,3 +1,4 @@
+import type * as Cause from 'effect/Cause'
 import type * as HttpBody from 'effect/http/HttpBody'
 import type * as HttpClientError from 'effect/http/HttpClientError'
 import type * as BotApiTransport from './BotApiTransport.ts'
@@ -28,6 +29,7 @@ export class TransportError extends Data.TaggedError('TransportError')<{
   readonly cause:
     | HttpClientError.HttpClientError
     | HttpBody.HttpBodyError
+    | Cause.UnknownError
 }> {
   readonly [TypeId]: typeof TypeId = TypeId
   override get message(): string {

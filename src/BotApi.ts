@@ -55,6 +55,13 @@ export const layer: Layer.Layer<
   BotApiTransport.BotApiTransport.useSync(transport => internal.make({ transport })),
 )
 
+/**
+ * Constructs a `BotApi` layer from the built-in Telegram Serverless `sdk` module.
+ * The SDK authorizes calls on behalf of the bot.
+ */
+export const layerServerless = (sdk: BotApiTransport.ServerlessSdk): Layer.Layer<BotApi> =>
+  Layer.succeed(BotApi, make({ transport: BotApiTransport.makeServerless(sdk) }))
+
 type MethodArgs<TMethod extends keyof MethodParams> =
   void extends MethodParams[TMethod]
     ? [params?: MethodParams[TMethod]]
