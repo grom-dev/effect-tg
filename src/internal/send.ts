@@ -261,7 +261,9 @@ const paramsContent: (
 // Parameters (Dialog)
 // =============================================================================
 
-type ParamsDialog = PickMethodParams<SendMethod, 'chat_id' | 'message_thread_id' | 'direct_messages_topic_id'>
+type ParamsDialog = PickMethodParams<SendMethod, 'message_thread_id' | 'direct_messages_topic_id'> & {
+  chat_id: Dialog.DialogId
+}
 
 const paramsDialog: (
   dialog: Dialog.Dialog | Dialog.DialogId,
