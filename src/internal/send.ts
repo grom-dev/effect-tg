@@ -11,6 +11,7 @@ import * as Match from 'effect/Match'
 import * as Option from 'effect/Option'
 import * as BotApi from '../BotApi.ts'
 import * as Dialog from '../Dialog.ts'
+import * as File from '../File.ts'
 import * as LinkPreview from '../LinkPreview.ts'
 
 // =============================================================================
@@ -128,6 +129,9 @@ type ParamsContent =
   | PickMethodParams<'sendDice', 'emoji'>
   | PickMethodParams<'sendSticker', 'sticker' | 'emoji'>
 
+const paramsFile = (file: File.FileId | File.External | File.InputFile): string | File.InputFile =>
+  typeof file === 'string' || File.isInputFile(file) ? file : file.toString()
+
 const paramsContent: (
   content: Content.Content,
 ) => ParamsContent = Match.type<Content.Content>().pipe(
@@ -149,13 +153,13 @@ const paramsContent: (
     }),
     Photo: ({ file, caption, layout, spoiler }) => ({
       ...paramsCaption(caption),
-      photo: file instanceof URL ? file.toString() : file,
+      photo: paramsFile(file),
       show_caption_above_media: layout === 'caption-above',
       has_spoiler: spoiler,
     }),
     Audio: ({ file, caption, duration, performer, title, thumbnail }) => ({
       ...paramsCaption(caption),
-      audio: file instanceof URL ? file.toString() : file,
+      audio: paramsFile(file),
       duration: Option.match(duration, {
         onNone: () => undefined,
         onSome: duration => Math.round(Duration.toSeconds(duration)),
@@ -166,13 +170,13 @@ const paramsContent: (
     }),
     Document: ({ file, caption, thumbnail, contentTypeDetection }) => ({
       ...paramsCaption(caption),
-      document: file instanceof URL ? file.toString() : file,
+      document: paramsFile(file),
       thumbnail: Option.getOrUndefined(thumbnail),
       disable_content_type_detection: !contentTypeDetection,
     }),
     Video: ({ file, caption, layout, spoiler, duration, width, height, thumbnail, cover, startAt, supportsStreaming }) => ({
       ...paramsCaption(caption),
-      video: file instanceof URL ? file.toString() : file,
+      video: paramsFile(file),
       duration: Option.match(duration, {
         onNone: () => undefined,
         onSome: duration => Math.round(Duration.toSeconds(duration)),
@@ -180,7 +184,7 @@ const paramsContent: (
       width: Option.getOrUndefined(width),
       height: Option.getOrUndefined(height),
       thumbnail: Option.getOrUndefined(thumbnail),
-      cover: Option.map(cover, c => c instanceof URL ? c.toString() : c).pipe(Option.getOrUndefined),
+      cover: Option.map(cover, paramsFile).pipe(Option.getOrUndefined),
       start_timestamp: Option.match(startAt, {
         onNone: () => undefined,
         onSome: startAt => Math.round(Duration.toSeconds(startAt)),
@@ -191,7 +195,7 @@ const paramsContent: (
     }),
     Animation: ({ file, caption, spoiler, duration, width, height, thumbnail }) => ({
       ...paramsCaption(caption),
-      animation: file instanceof URL ? file.toString() : file,
+      animation: paramsFile(file),
       duration: Option.match(duration, {
         onNone: () => undefined,
         onSome: duration => Math.round(Duration.toSeconds(duration)),
@@ -203,7 +207,7 @@ const paramsContent: (
     }),
     Voice: ({ file, caption, duration }) => ({
       ...paramsCaption(caption),
-      voice: file instanceof URL ? file.toString() : file,
+      voice: paramsFile(file),
       duration: Option.match(duration, {
         onNone: () => undefined,
         onSome: duration => Math.round(Duration.toSeconds(duration)),
@@ -251,7 +255,7 @@ const paramsContent: (
       emoji,
     }),
     Sticker: ({ file, emoji }) => ({
-      sticker: file instanceof URL ? file.toString() : file,
+      sticker: paramsFile(file),
       emoji: Option.getOrUndefined(emoji),
     }),
   }),
