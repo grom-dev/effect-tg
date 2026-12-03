@@ -173,8 +173,8 @@ importers:
         specifier: 0.87.5
         version: 0.87.5
       '@grom.js/bot-api-spec':
-        specifier: 0.12.0
-        version: 0.12.0
+        specifier: 0.13.0
+        version: 0.13.0
       '@grom.js/tgx':
         specifier: 1.4.3
         version: 1.4.3
@@ -446,8 +446,8 @@ packages:
     resolution: {integrity: sha512-IkO+/KEUvwbVpiURZg+P7zF74z5Jxe0UgJxVni+RtoHQ6IZieXaO02kmadomap/q+l6bc/jdPGGqTjhuZnuz1Q==}
     engines: {node: ^20.19.0 || ^22.13.0 || >=24}
 
-  '@grom.js/bot-api-spec@0.12.0':
-    resolution: {integrity: sha512-52UWnIo40luNWBTHxO24af78/ve/wdATdCC295DO3913UW1sZVSptZqLO5f8pU09IrmtUSQRwyzLPOPvjK5PiA==}
+  '@grom.js/bot-api-spec@0.13.0':
+    resolution: {integrity: sha512-nhC6BIVHOZbs+HetIRmAroXLjXD8vL2ukdVlMekQUjGa8FX7oIHVlcUEp3HfAhL0XV3fyU7o5QBAKnSgeAtYXQ==}
     engines: {node: '>=22.18'}
 
   '@grom.js/tgx@1.4.3':
@@ -2804,7 +2804,7 @@ snapshots:
       '@eslint/core': 1.2.1
       levn: 0.4.1
 
-  '@grom.js/bot-api-spec@0.12.0': {}
+  '@grom.js/bot-api-spec@0.13.0': {}
 
   '@grom.js/tgx@1.4.3':
     dependencies:

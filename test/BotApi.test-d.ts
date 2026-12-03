@@ -15,10 +15,18 @@ describe('BotApi', () => {
       BotApi.callMethod('getUpdates')
     })
     it('should infer result types correctly', () => {
+      expectTypeOf(BotApi.callMethod('getMe'))
+        .toEqualTypeOf<Effect.Effect<BotApi.Types.BotFullInfo, BotApiError.BotApiError, BotApi.BotApi>>()
       expectTypeOf(BotApi.callMethod('getUpdates'))
         .toEqualTypeOf<Effect.Effect<Array<BotApi.Types.Update>, BotApiError.BotApiError, BotApi.BotApi>>()
       expectTypeOf(BotApi.callMethod('sendMessage', { chat_id: 123, text: 'hi' }))
         .toEqualTypeOf<Effect.Effect<BotApi.Types.Message, BotApiError.BotApiError, BotApi.BotApi>>()
+    })
+    it('should allow an ephemeral callback reply without a chat or receiver ID', () => {
+      BotApi.callMethod('sendMessage', {
+        text: 'hi',
+        ephemeral_message_parameters: { callback_query_id: 'query-id' },
+      })
     })
   })
 })
