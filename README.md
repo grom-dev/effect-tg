@@ -106,7 +106,6 @@ const BotApiLive = Layer.provide(
 On [Telegram Serverless](https://core.telegram.org/bots/serverless), pass the built-in `sdk` exports to `BotApi.layerServerless`. Telegram invokes your handler and authorizes API calls, so you don't need a bot token, HTTP client, or polling runner.
 
 ```js
-// message.js (bundle to tgcloud/handlers/message.js)
 import { BotApi } from '@grom.js/effect-tg'
 import { Effect } from 'effect'
 import { api, BotApiError, InputFile } from 'sdk'
@@ -119,13 +118,6 @@ export default function (message) {
     text: 'Hello from Telegram Serverless!',
   }).pipe(Effect.provide(BotApiLive), Effect.runPromise)
 }
-```
-
-Bundle your dependencies into an ES module and leave `sdk` external, for example:
-
-```sh
-npx esbuild message.js --bundle --platform=browser --format=esm --minify \
-  --external:sdk --outfile=tgcloud/handlers/message.js
 ```
 
 Uploads from `File.make` work with this layer. For downloads, use the SDK's [`api.getFileContent` or `api.getFileStream`](https://core.telegram.org/bots/serverless#files); `File.download` uses an HTTP client and a Bot API URL. Avoid timer-based effects such as `Effect.sleep` inside handlers because the runtime has no timers.
